@@ -1,6 +1,6 @@
 # TradeWise Pro
 
-**Advanced Swing Trading Analysis, Technical Indicators & Risk Management Platform**
+**A swing trading analysis, technical indicator, and risk management web app.**
 
 > **Educational & Research Disclaimer:** TradeWise Pro is an analytical and educational platform designed for learning technical analysis, risk management, and simulated paper trading. It is **not** an automated trading system, does **not** execute real orders, and **never** guarantees profits or presents technical signals as certainties.
 
@@ -19,7 +19,7 @@ Node.js + Express Main Backend (Auth, Search, Orchestration, Virtual Trading, Jo
         +---- Java Spring Boot Calculation Microservice (Technical Indicators, Support/Resistance, Risk Math)
 ```
 
-- **Strict separation of concerns:** Mathematical indicators and financial calculations live exclusively in the Java Spring Boot microservice (`java-engine/`). Node.js/Express (`backend/`) handles authentication, database persistence, market-data orchestration, and API routing without duplicating calculation engines.
+- **Strict separation of concerns:** All indicator math and financial calculations live in the Java Spring Boot service (java-engine/). The Node.js/Express backend (backend/) handles auth, database access, market data fetching, and routing—so there's no duplicate math logic..
 
 ---
 

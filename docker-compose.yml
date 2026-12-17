@@ -1,0 +1,71 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: tradewise-mongodb
+    restart: unless-stopped
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - tradewise_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  java-engine:
+    build:
+      context: ./java-engine
+      dockerfile: Dockerfile
+    container_name: tradewise-java-engine
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8081
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/api/internal/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tradewise-backend
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      java-engine:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      BACKEND_PORT: 5000
+      MONGODB_URI: mongodb://mongodb:27017/tradewise_pro
+      JAVA_ENGINE_URL: http://java-engine:8081
+      CORS_ORIGIN: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-dev_only_change_me_in_production_32chars}
+      MARKET_DATA_PROVIDER: ${MARKET_DATA_PROVIDER:-unconfigured}
+      MARKET_DATA_API_KEY: ${MARKET_DATA_API_KEY:-}
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tradewise-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: http://localhost:5000/api
+    ports:
+      - "5173:5173"
+
+volumes:
+  tradewise_mongo_data:

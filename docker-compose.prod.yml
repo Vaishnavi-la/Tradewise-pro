@@ -1,0 +1,76 @@
+# Production Docker Compose for deploying TradeWise Pro on a single Cloud VPS
+# (DigitalOcean Droplet, AWS EC2, Hetzner, or Azure VM behind HTTPS reverse proxy / Cloudflare).
+#
+# Usage:
+#   1. Copy .env.example to .env and set a strong JWT_SECRET, CORS_ORIGIN, and MARKET_DATA_API_KEY.
+#   2. Run: docker compose -f docker-compose.prod.yml up -d --build
+
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: tradewise-prod-mongodb
+    restart: always
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - tradewise_prod_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  java-engine:
+    build:
+      context: ./java-engine
+      dockerfile: Dockerfile
+    container_name: tradewise-prod-java-engine
+    restart: always
+    environment:
+      PORT: 8081
+      JAVA_TOOL_OPTIONS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/api/internal/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tradewise-prod-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017/tradewise_pro}
+      JAVA_ENGINE_URL: http://java-engine:8081
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://tradewisepro.app}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong 64-char JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      MARKET_DATA_PROVIDER: ${MARKET_DATA_PROVIDER:-unconfigured}
+      MARKET_DATA_API_KEY: ${MARKET_DATA_API_KEY:-}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      java-engine:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    container_name: tradewise-prod-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  tradewise_prod_mongo_data:

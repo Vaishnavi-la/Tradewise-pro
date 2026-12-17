@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:${SERVER_PORT:8081}}
+
+spring:
+  application:
+    name: tradewise-calculations
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      write-bigdecimal-as-plain: true
+    default-property-inclusion: non_null
+
+springdoc:
+  api-docs:
+    path: /api/internal/v3/api-docs
+  swagger-ui:
+    path: /api/internal/swagger-ui.html
+
+logging:
+  level:
+    com.tradewise.calculations: INFO

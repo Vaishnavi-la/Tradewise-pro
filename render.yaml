@@ -1,0 +1,46 @@
+# Render Blueprint — One-Click Cloud Deployment for TradeWise Pro
+# Deploys the private Java Spring Boot Calculation Engine + public HTTPS Express API.
+# Connect your GitHub repo at https://dashboard.render.com/blueprints to launch automatically.
+
+services:
+  # 1. Private Java Spring Boot Calculation Microservice (not exposed publicly)
+  - type: pserv
+    name: tradewise-java-engine
+    runtime: docker
+    dockerfilePath: ./java-engine/Dockerfile
+    dockerContext: ./java-engine
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC"
+
+  # 2. Public HTTPS Express API (connects to MongoDB Atlas + private Java Engine)
+  - type: web
+    name: tradewise-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: JAVA_ENGINE_URL
+        fromService:
+          type: pserv
+          name: tradewise-java-engine
+          property: hostport
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MARKET_DATA_PROVIDER
+        value: unconfigured
+      - key: MARKET_DATA_API_KEY
+        sync: false

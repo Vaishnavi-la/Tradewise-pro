@@ -1,0 +1,19 @@
+{
+  "name": "TradeWise Pro — Swing Trading & Risk Analysis",
+  "short_name": "TradeWise Pro",
+  "description": "Educational swing trading analysis, technical indicators, risk calculators, company fundamentals, and simulated paper trading.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c0f12",
+  "theme_color": "#0f766e",
+  "categories": ["finance", "education", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
